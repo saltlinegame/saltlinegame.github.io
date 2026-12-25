@@ -28,7 +28,7 @@ h1{margin:0 0 12px}h1 img{display:block;width:min(520px,80vw);height:auto}
 </script>
 <script src="index.js"></script>
 <script>
-const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":182602408,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, PARTS = ['data.0.bin?v=0e58bc9c', 'data.1.bin?v=0e58bc9c', 'data.2.bin?v=0e58bc9c'];
+const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":182602360,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, PARTS = ['data.0.bin?v=ca898638', 'data.1.bin?v=ca898638', 'data.2.bin?v=ca898638'];
 const msg = document.getElementById('msg'), fill = document.querySelector('#bar i'), load = document.getElementById('load');
 // ?mode=dm starts a match straight away; anything in the query becomes a game argument
 const q = [...new URLSearchParams(location.search)].filter(([k]) => /^[a-z]+$/.test(k)).map(([k, v]) => '--' + k + (v ? '=' + v : ''));
@@ -55,7 +55,7 @@ window.saltlineAwake = false;
   window.cancelAnimationFrame = k => wait.delete(k);
   try { w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),16)'], { type: 'text/javascript' }))); w.onmessage = () => { if (window.saltlineAwake && performance.now() - last > 80) for (const k of [...wait.keys()]) run(k, performance.now()); }; } catch (e) {}
 })();
-const MAPS = {"cableway": "map_cableway.zip?v=8cc56abe", "foundry": "map_foundry.zip?v=8065f6a8"};
+const MAPS = {"cableway": "map_cableway.zip?v=2455ca67", "foundry": "map_foundry.zip?v=f1a91157"};
 window.saltlineGot = 0; window.saltlineData = null;      // share of the map that has arrived, 1 when all is there, -1 on failure
 async function saltlineMap(id) {
   window.saltlineGot = 0;
