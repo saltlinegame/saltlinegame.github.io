@@ -21,9 +21,14 @@ h1{margin:0 0 12px}h1 img{display:block;width:min(520px,80vw);height:auto}
 <canvas id="canvas" tabindex="0">This browser cannot show the game.</canvas>
 <div id="load"><div id="box"><h1><img src="logo.svg" alt="SALTLINE" width="1192" height="316"></h1><div id="msg">Loading</div><div id="bar"><i></i></div></div></div>
 <noscript>The game needs JavaScript.</noscript>
+<script>
+// very dense screens: the game draws at most about two million pixels, the rest only costs time and is hardly seen
+(() => { const own = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio'); const real = () => own && own.get ? own.get.call(window) : 1;
+	const most = 2.0e6; try { Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => Math.min(real(), Math.max(1, Math.sqrt(most / Math.max(1, innerWidth * innerHeight)))) }); } catch (e) { } })();
+</script>
 <script src="index.js"></script>
 <script>
-const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":164595244,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, PARTS = ['data.0.bin?v=628e5a3c', 'data.1.bin?v=628e5a3c', 'data.2.bin?v=628e5a3c'];
+const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":182602408,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, PARTS = ['data.0.bin?v=0e58bc9c', 'data.1.bin?v=0e58bc9c', 'data.2.bin?v=0e58bc9c'];
 const msg = document.getElementById('msg'), fill = document.querySelector('#bar i'), load = document.getElementById('load');
 // ?mode=dm starts a match straight away; anything in the query becomes a game argument
 const q = [...new URLSearchParams(location.search)].filter(([k]) => /^[a-z]+$/.test(k)).map(([k, v]) => '--' + k + (v ? '=' + v : ''));
@@ -41,6 +46,26 @@ if (PARTS.length) window.fetch = (u, o) => {
   return Promise.resolve(new Response(joined.pipeThrough(new DecompressionStream('gzip')), { status: 200, headers: { 'Content-Type': 'application/octet-stream' } }));
 };
 function saltlineFull() { if (document.fullscreenElement) return document.exitFullscreen(); document.documentElement.requestFullscreen().then(() => navigator.keyboard && navigator.keyboard.lock && navigator.keyboard.lock(['KeyW', 'KeyR', 'Tab'])).catch(() => {}); }
+// A hidden or covered tab gets few animation frames or none. While a room is open the match must go on for the others, so a worker keeps the beat.
+window.saltlineAwake = false;
+(() => {
+  const raf = window.requestAnimationFrame.bind(window), caf = window.cancelAnimationFrame.bind(window), wait = new Map(); let id = 0, w = null, last = 0;
+  const run = (k, t) => { const cb = wait.get(k); if (cb) { wait.delete(k); cb(t); } };
+  window.requestAnimationFrame = cb => { const k = ++id; wait.set(k, cb); raf(t => { last = performance.now(); run(k, t); }); return k; };
+  window.cancelAnimationFrame = k => wait.delete(k);
+  try { w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),16)'], { type: 'text/javascript' }))); w.onmessage = () => { if (window.saltlineAwake && performance.now() - last > 80) for (const k of [...wait.keys()]) run(k, performance.now()); }; } catch (e) {}
+})();
+const MAPS = {"cableway": "map_cableway.zip?v=8cc56abe", "foundry": "map_foundry.zip?v=8065f6a8"};
+window.saltlineGot = 0; window.saltlineData = null;      // share of the map that has arrived, 1 when all is there, -1 on failure
+async function saltlineMap(id) {
+  window.saltlineGot = 0;
+  try {
+    const r = await fetch(MAPS[id]); if (!MAPS[id] || !r.ok) throw 0;
+    const all = +r.headers.get('content-length') || 45e6, rd = r.body.getReader(), parts = []; let n = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; window.saltlineGot = Math.min(.99, n / all); }
+    window.saltlineData = await new Blob(parts).arrayBuffer(); window.saltlineGot = 1;
+  } catch (e) { window.saltlineGot = -1; }
+}
 let running = false;
 addEventListener('beforeunload', e => { if (running && document.pointerLockElement) { e.preventDefault(); e.returnValue = ''; } });
 addEventListener('contextmenu', e => e.preventDefault());
